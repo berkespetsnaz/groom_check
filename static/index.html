@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Airline Crew Grooming Check</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        h1, h2, h3 {
+            color: #333;
+        }
+
+        .section {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid #ddd;
+        }
+
+        input[type="file"] {
+            margin: 10px 0;
+        }
+
+        button {
+            background: #0066cc;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .tabs button {
+            background: #f0f0f0;
+            color: #333;
+            margin-right: 5px;
+            margin-bottom: 10px;
+        }
+
+        .tabs button.active {
+            background: #0066cc;
+            color: white;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .rule-item {
+            padding: 8px;
+            margin-bottom: 5px;
+            background: #f9f9f9;
+            border-left: 3px solid #0066cc;
+        }
+
+        .result {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .result.show {
+            display: block;
+        }
+
+        .loading {
+            display: none;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        table th, table td {
+            padding: 8px;
+            text-align: left;
+            border: 1px solid #ddd;
+        }
+
+        table th {
+            background: #f0f0f0;
+        }
+
+        .pass { color: green; }
+        .fail { color: red; }
+        .uncertain { color: orange; }
+    </style>
+</head>
+<body>
+    <h1>Airline Crew Grooming Check</h1>
+
+    <div class="section">
+        <h2>Upload Image</h2>
+        <input type="file" id="imageInput" accept="image/*">
+        <div id="imagePreview" style="margin: 20px 0; display: none;">
+            <img id="previewImg" style="max-width: 100%; max-height: 400px; border: 1px solid #ddd; border-radius: 4px;">
+        </div>
+        <br>
+        <button id="analyzeBtn" disabled>Analyze</button>
+
+        <div class="loading" id="loading">
+            <p>Analyzing...</p>
+        </div>
+
+        <div class="result" id="resultSection">
+            <h3>Results</h3>
+            <div id="resultContent"></div>
+        </div>
+    </div>
+
+    <div class="section">
+        <h2>Compliance Rules</h2>
+
+        <div class="tabs">
+            <button class="active" onclick="showTab('male')">Male Crew</button>
+            <button onclick="showTab('female')">Female Crew</button>
+        </div>
+
+        <div id="maleRules" class="tab-content active">
+            <div class="rule-item"><strong>Hair Length:</strong> Hair must not exceed 3 cm</div>
+            <div class="rule-item"><strong>Beard:</strong> Must be clean-shaven</div>
+            <div class="rule-item"><strong>Tie:</strong> Must be worn and properly aligned</div>
+            <div class="rule-item"><strong>Epaulettes:</strong> Must be worn</div>
+            <div class="rule-item"><strong>Jacket:</strong> Must be worn and ironed</div>
+            <div class="rule-item"><strong>Vest:</strong> Must be present</div>
+            <div class="rule-item"><strong>Belt:</strong> Must be present</div>
+            <div class="rule-item"><strong>Trousers:</strong> Must be present and ironed</div>
+            <div class="rule-item"><strong>Shoes:</strong> Must be clean and appropriate</div>
+        </div>
+
+        <div id="femaleRules" class="tab-content">
+            <div class="rule-item"><strong>Hair (Short):</strong> If hair is short, maximum length at neck level</div>
+            <div class="rule-item"><strong>Hair (Long):</strong> If hair is long, must be styled as a ballerina bun</div>
+            <div class="rule-item"><strong>Cap:</strong> Must be worn</div>
+            <div class="rule-item"><strong>Makeup:</strong> Must be natural</div>
+            <div class="rule-item"><strong>Scarf:</strong> Can be present or absent - both acceptable</div>
+            <div class="rule-item"><strong>Epaulettes:</strong> Must be worn on jacket</div>
+            <div class="rule-item"><strong>Jacket:</strong> Red or grey jacket acceptable, must be worn and ironed</div>
+            <div class="rule-item"><strong>Uniform Bottom:</strong> Can be red dress, grey dress, grey skirt with red vest, or grey trousers with red vest - all acceptable</div>
+            <div class="rule-item"><strong>Belt:</strong> Belt should be present if visible, can be red or grey</div>
+            <div class="rule-item"><strong>Skirt/Dress Length:</strong> If wearing dress or skirt, length must be at knee level</div>
+            <div class="rule-item"><strong>Shoes:</strong> Must be appropriate, red or neutral color acceptable</div>
+            <div class="rule-item"><strong>Belt:</strong> Must be present</div>
+            <div class="rule-item"><strong>Skirt Length:</strong> Must be at knee level</div>
+            <div class="rule-item"><strong>Shoes:</strong> Must be appropriate</div>
+        </div>
+    </div>
+
+    <script>
+        const imageInput = document.getElementById('imageInput');
+        const imagePreview = document.getElementById('imagePreview');
+        const previewImg = document.getElementById('previewImg');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const loading = document.getElementById('loading');
+        const resultSection = document.getElementById('resultSection');
+        const resultContent = document.getElementById('resultContent');
+
+        imageInput.addEventListener('change', function() {
+            const file = this.files[0];
+            analyzeBtn.disabled = !file;
+            resultSection.classList.remove('show');
+            
+            // Display image preview
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    previewImg.src = e.target.result;
+                    imagePreview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            } else {
+                imagePreview.style.display = 'none';
+            }
+        });
+
+        function showTab(gender) {
+            document.querySelectorAll('.tabs button').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('maleRules').classList.remove('active');
+            document.getElementById('femaleRules').classList.remove('active');
+            document.getElementById(gender + 'Rules').classList.add('active');
+        }
+
+        analyzeBtn.addEventListener('click', async () => {
+            const file = imageInput.files[0];
+            if (!file) return;
+
+            const formData = new FormData();
+            formData.append('image', file);
+
+            loading.classList.add('show');
+            resultSection.classList.remove('show');
+            analyzeBtn.disabled = true;
+
+            try {
+                const response = await fetch('http://localhost:5001/analyze', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                loading.classList.remove('show');
+                analyzeBtn.disabled = false;
+
+                if (data.error) {
+                    resultContent.innerHTML = `<p class="fail"><strong>Error:</strong> ${data.error}</p>`;
+                } else {
+                    const statusClass = data.overall_result === 'true' ? 'pass' : 
+                                       data.overall_result === 'false' ? 'fail' : 'uncertain';
+                    
+                    let html = `
+                        <p><strong>Overall Result:</strong> <span class="${statusClass}">${data.overall_result.toUpperCase()}</span></p>
+                        <p><strong>Gender Detected:</strong> ${data.gender_detected}</p>
+                    `;
+                    
+                    if (data.issues && data.issues.length > 0) {
+                        html += `<p><strong>Issues:</strong> ${data.issues.join(', ')}</p>`;
+                    }
+
+                    html += '<h4>Detailed Checks:</h4><table><tr><th>Parameter</th><th>Result</th></tr>';
+                    
+                    for (const [key, value] of Object.entries(data.checks)) {
+                        // Skip items marked as "n/a" (not applicable)
+                        if (value === 'n/a') {
+                            continue;
+                        }
+                        
+                        const label = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                        const statusClass = value === 'true' ? 'pass' : value === 'false' ? 'fail' : 'uncertain';
+                        html += `<tr><td>${label}</td><td class="${statusClass}">${value}</td></tr>`;
+                    }
+                    
+                    html += '</table>';
+                    resultContent.innerHTML = html;
+                }
+
+                resultSection.classList.add('show');
+
+            } catch (error) {
+                loading.classList.remove('show');
+                analyzeBtn.disabled = false;
+                resultContent.innerHTML = `<p class="fail"><strong>Error:</strong> ${error.message}</p>`;
+                resultSection.classList.add('show');
+            }
+        });
+    </script>
+</body>
+</html>
